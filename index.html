@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Controle - SIP & Assinaturas Pro</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --panel-bg: rgba(22, 27, 34, 0.7);
+            --border-color: rgba(48, 54, 61, 0.8);
+            --text-main: #f0f6fc;
+            --text-muted: #8b949e;
+            --accent-neon: #00ffcc;
+            --accent-blue: #388bfd;
+            --accent-danger: #f85149;
+            --accent-success: #2ea043;
+            --accent-warning: #d97706;
+            --table-hover: rgba(255, 255, 255, 0.02);
+            --th-bg: rgba(22, 27, 34, 0.9);
+            --input-bg: rgba(13, 17, 23, 0.8);
+        }
+
+        /* Tema Claro */
+        body.light-mode {
+            --bg-color: #f0f2f5;
+            --panel-bg: rgba(255, 255, 255, 0.85);
+            --border-color: rgba(200, 205, 210, 0.9);
+            --text-main: #24292e;
+            --text-muted: #586069;
+            --accent-neon: #008766;
+            --accent-blue: #0366d6;
+            --accent-danger: #d73a49;
+            --accent-success: #28a745;
+            --accent-warning: #e36209;
+            --table-hover: rgba(0, 0, 0, 0.02);
+            --th-bg: rgba(240, 243, 246, 0.95);
+            --input-bg: rgba(255, 255, 255, 0.9);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 10% 20%, rgba(0, 255, 204, 0.03) 0%, transparent 40%),
+                              radial-gradient(circle at 90% 80%, rgba(56, 139, 253, 0.03) 0%, transparent 40%);
+            color: var(--text-main);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            color: var(--accent-neon);
+            text-shadow: 0 0 10px rgba(0, 255, 204, 0.2);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .btn-theme {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .btn-theme:hover {
+            border-color: var(--accent-blue);
+        }
+
+        /* Cards de Métricas (Dashboard) */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .metric-card {
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .metric-card h3 {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-card .value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+
+        .metric-card .value.neon { color: var(--accent-neon); }
+        .metric-card .value.success { color: var(--accent-success); }
+
+        /* Gráfico de Barras de MRR por Mês */
+        .chart-card {
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .chart-card h3 {
+            font-size: 0.95rem;
+            color: var(--accent-blue);
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .chart-container {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 8px;
+            align-items: flex-end;
+            height: 120px;
+            padding-top: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .chart-bar-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .chart-bar {
+            width: 100%;
+            background: linear-gradient(to top, var(--accent-blue), var(--accent-neon));
+            border-radius: 4px 4px 0 0;
+            min-height: 4px;
+            transition: height 0.4s ease;
+        }
+
+        .chart-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        /* Seção de Formulário */
+        .card {
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: var(--accent-blue);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        input, select, textarea {
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent-neon);
+        }
+
+        /* Bloco de Seções Específicas (Credenciais e SIP) */
+        .section-box {
+            background: rgba(0, 0, 0, 0.15);
+            border: 1px dashed var(--border-color);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            margin-bottom: 15px;
+        }
+
+        .section-box h3 {
+            font-size: 0.95rem;
+            color: var(--accent-neon);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Meses */
+        .meses-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .mes-checkbox {
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 0.8rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .mes-checkbox input { display: none; }
+
+        .mes-checkbox.checked {
+            background: rgba(46, 160, 67, 0.2);
+            border-color: var(--accent-success);
+            color: var(--accent-success);
+            font-weight: bold;
+        }
+
+        .btn-action-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            background: linear-gradient(135deg, var(--accent-blue), #1f6feb);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        button:hover { opacity: 0.9; }
+        button:active { transform: scale(0.98); }
+
+        .btn-export {
+            background: linear-gradient(135deg, var(--accent-success), #238636);
+        }
+
+        /* Toolbar e Tabela */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        th {
+            background: var(--th-bg);
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        tr:hover { background: var(--table-hover); }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+
+        .badge.ativo { background: rgba(46, 160, 67, 0.2); color: var(--accent-success); border: 1px solid var(--accent-success); }
+        .badge.pendente { background: rgba(210, 153, 34, 0.2); color: var(--accent-warning); border: 1px solid var(--accent-warning); }
+        .badge.bloqueado { background: rgba(248, 81, 73, 0.2); color: var(--accent-danger); border: 1px solid var(--accent-danger); }
+        .badge.atrasado { background: rgba(248, 81, 73, 0.2); color: var(--accent-danger); border: 1px solid var(--accent-danger); }
+
+        .historico-mini {
+            display: flex;
+            gap: 3px;
+            margin-top: 4px;
+        }
+
+        .mini-mes {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            background: var(--border-color);
+            font-size: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+        }
+
+        .mini-mes.pago {
+            background: var(--accent-success);
+            color: white;
+            font-weight: bold;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            padding: 6px 10px;
+            font-size: 0.8rem;
+        }
+
+        .btn-danger {
+            background: rgba(248, 81, 73, 0.2);
+            color: var(--accent-danger);
+            border: 1px solid var(--accent-danger);
+        }
+        .btn-danger:hover { background: var(--accent-danger); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>⚡ Painel de Controle | SIP & Assinaturas</h1>
+            <div class="header-actions">
+                <div id="data-atual" style="color: var(--text-muted); font-size: 0.9rem;"></div>
+                <button class="btn-theme" onclick="alternarTema()" id="btn-theme-text">☀️ Modo Claro</button>
+            </div>
+        </header>
+
+        <!-- Métricas Principais -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <h3>Receita Filtrada (MRR)</h3>
+                <div class="value neon" id="mrr-total">R$ 0,00</div>
+            </div>
+            <div class="metric-card">
+                <h3>Clientes Ativos (Exibidos)</h3>
+                <div class="value success" id="total-ativos">0</div>
+            </div>
+            <div class="metric-card">
+                <h3>Ramais / Canais SIP</h3>
+                <div class="value" id="total-canais" style="color: var(--accent-blue);">0</div>
+            </div>
+            <div class="metric-card">
+                <h3>Total de Contratos</h3>
+                <div class="value" id="total-clientes">0</div>
+            </div>
+        </div>
+
+        <!-- Gráfico Visual de Evolução do MRR por Mês -->
+        <div class="chart-card">
+            <h3>📈 Evolução da Receita Recorrente por Mês (Baseada nos Pagamentos)</h3>
+            <div class="chart-container" id="chart-bars"></div>
+        </div>
+
+        <!-- Formulário de Cadastro -->
+        <div class="card">
+            <h2>➕ Cadastrar / Novo Cliente</h2>
+            <form id="client-form" onsubmit="salvarCliente(event)">
+                <input type="hidden" id="client-id">
+                
+                <!-- Informações Básicas -->
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Nome da Empresa / Cliente</label>
+                        <input type="text" id="nome" required placeholder="Ex: Empresa X">
+                    </div>
+                    <div class="form-group">
+                        <label>Contato / Responsável / Tel</label>
+                        <input type="text" id="contato" placeholder="Nome / WhatsApp">
+                    </div>
+                    <div class="form-group">
+                        <label>Painel de Atendimento</label>
+                        <select id="tipo-painel">
+                            <option value="Automático">Automático</option>
+                            <option value="Comum">Comum</option>
+                            <option value="Nenhum">Nenhum</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Valor Mensal (R$)</label>
+                        <input type="number" step="0.01" id="valor" required placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label>Dia Vencimento</label>
+                        <input type="number" min="1" max="31" id="vencimento" required placeholder="Ex: 10">
+                    </div>
+                    <div class="form-group">
+                        <label>Data Contratação</label>
+                        <input type="date" id="data-contrato" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select id="status">
+                            <option value="ativo">Ativo</option>
+                            <option value="pendente">Pendente / Teste</option>
+                            <option value="bloqueado">Bloqueado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- BLOCO 1: Acesso ao Painel (Login e Senha) -->
+                <div class="section-box">
+                    <h3>🌐 Credenciais de Acesso ao Painel (Opcional)</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Login / Domínio / Usuário</label>
+                            <input type="text" id="painel-login" placeholder="Ex: empresa777 ou usuario@painel">
+                        </div>
+                        <div class="form-group">
+                            <label>Senha de Acesso</label>
+                            <input type="text" id="painel-senha" placeholder="Ex: senha12345">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BLOCO 2: Configuração SIP (Plano, Ramal e Usuário) -->
+                <div class="section-box">
+                    <h3>📞 Configuração de Telefonia / SIP (Opcional - Se não usar, deixe em branco)</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Plano / Descrição SIP</label>
+                            <input type="text" id="sip-plano" placeholder="Ex: SIP Binada / Tronco IP">
+                        </div>
+                        <div class="form-group">
+                            <label>Ramal / Domínio / Servidor</label>
+                            <input type="text" id="sip-ramal" placeholder="Ex: Ramal 1001 ou sip.provedor.com">
+                        </div>
+                        <div class="form-group">
+                            <label>Usuário SIP</label>
+                            <input type="text" id="sip-usuario" placeholder="Ex: 5511999998888">
+                        </div>
+                        <div class="form-group">
+                            <label>Qtd. de Ramais / Canais SIP</label>
+                            <input type="number" min="0" id="canais-sip" value="0" placeholder="Ex: 1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Histórico de Pagamentos -->
+                <div class="form-group" style="margin-top: 15px;">
+                    <label>📅 Histórico de Pagamentos do Ano (Marque os meses já quitados)</label>
+                    <div class="meses-container" id="meses-checkboxes"></div>
+                </div>
+
+                <div class="btn-action-group">
+                    <button type="submit">Salvar Cliente</button>
+                    <button type="button" id="btn-cancelar" style="background: transparent; border: 1px solid var(--border-color); display:none;" onclick="limparFormulario()">Cancelar</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Lista e Filtros -->
+        <div class="card">
+            <div class="toolbar">
+                <h2>📋 Lista de Clientes & Contratos</h2>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; flex: 1; justify-content: flex-end;">
+                    <div class="search-box" style="max-width: 300px;">
+                        <input type="text" id="filtro-busca" placeholder="🔍 Buscar por empresa, login ou plano..." onkeyup="renderizarTabela()">
+                    </div>
+                    <button class="btn-export" onclick="exportarCSV()">📥 Baixar Planilha CSV</button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Empresa / Contato</th>
+                            <th>Acesso Painel (Login / Senha)</th>
+                            <th>Detalhes SIP / Canais</th>
+                            <th>Valor / Venc.</th>
+                            <th>Hist. Pagamentos (Jan-Dez)</th>
+                            <th>Status / Alerta</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-corpo"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const nomesMeses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+        // Data atual
+        const options = { year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('data-atual').innerText = new Date().toLocaleDateString('pt-BR', options);
+
+        // Tema Claro/Escuro
+        function alternarTema() {
+            document.body.classList.toggle('light-mode');
+            const isLight = document.body.classList.contains('light-mode');
+            document.getElementById('btn-theme-text').innerText = isLight ? '🌙 Modo Escuro' : '☀️ Modo Claro';
+            localStorage.setItem('painel_tema_claro', isLight);
+        }
+
+        if (localStorage.getItem('painel_tema_claro') === 'true') {
+            document.body.classList.add('light-mode');
+            document.getElementById('btn-theme-text').innerText = '🌙 Modo Escuro';
+        }
+
+        // Criar checkboxes dos meses
+        const containerMeses = document.getElementById('meses-checkboxes');
+        nomesMeses.forEach((mes, index) => {
+            containerMeses.innerHTML += `
+                <label class="mes-checkbox" id="label-mes-${index}">
+                    <input type="checkbox" value="${index}" onchange="toggleEstiloMes(this)">
+                    ${mes}
+                </label>
+            `;
+        });
+
+        function toggleEstiloMes(checkbox) {
+            const label = document.getElementById(`label-mes-${checkbox.value}`);
+            if (checkbox.checked) label.classList.add('checked');
+            else label.classList.remove('checked');
+        }
+
+        let clientes = JSON.parse(localStorage.getItem('painel_clientes_v4')) || [];
+
+        function salvarCliente(event) {
+            event.preventDefault();
+            const mesesPagos = [];
+            document.querySelectorAll('#meses-checkboxes input').forEach((chk, idx) => {
+                if (chk.checked) mesesPagos.push(idx);
+            });
+
+            const id = document.getElementById('client-id').value;
+            const clienteObj = {
+                id: id ? Number(id) : Date.now(),
+                nome: document.getElementById('nome').value,
+                contato: document.getElementById('contato').value,
+                tipoPainel: document.getElementById('tipo-painel').value,
+                valor: parseFloat(document.getElementById('valor').value),
+                vencimento: parseInt(document.getElementById('vencimento').value),
+                dataContrato: document.getElementById('data-contrato').value,
+                status: document.getElementById('status').value,
+                // Credenciais do Painel
+                painelLogin: document.getElementById('painel-login').value,
+                painelSenha: document.getElementById('painel-senha').value,
+                // Configuração SIP separada
+                sipPlano: document.getElementById('sip-plano').value,
+                sipRamal: document.getElementById('sip-ramal').value,
+                sipUsuario: document.getElementById('sip-usuario').value,
+                canaisSip: parseInt(document.getElementById('canais-sip').value) || 0,
+                mesesPagos: mesesPagos
+            };
+
+            if (id) {
+                clientes = clientes.map(c => c.id === Number(id) ? clienteObj : c);
+            } else {
+                clientes.push(clienteObj);
+            }
+
+            localStorage.setItem('painel_clientes_v4', JSON.stringify(clientes));
+            limparFormulario();
+            renderizarTabela();
+        }
+
+        function limparFormulario() {
+            document.getElementById('client-form').reset();
+            document.getElementById('client-id').value = '';
+            document.getElementById('canais-sip').value = '0';
+            document.querySelectorAll('#meses-checkboxes input').forEach(chk => {
+                chk.checked = false;
+                toggleEstiloMes(chk);
+            });
+            document.getElementById('btn-cancelar').style.display = 'none';
+        }
+
+        function verificarAtraso(diaVencimento, statusCliente) {
+            if (statusCliente !== 'ativo') return false;
+            return new Date().getDate() > diaVencimento;
+        }
+
+        function renderizarTabela() {
+            const termo = document.getElementById('filtro-busca').value.toLowerCase();
+            const tbody = document.getElementById('tabela-corpo');
+            tbody.innerHTML = '';
+
+            const filtrados = clientes.filter(c => 
+                c.nome.toLowerCase().includes(termo) || 
+                (c.painelLogin && c.painelLogin.toLowerCase().includes(termo)) ||
+                (c.sipPlano && c.sipPlano.toLowerCase().includes(termo)) || 
+                c.tipoPainel.toLowerCase().includes(termo)
+            );
+
+            if (filtrados.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Nenhum cliente encontrado.</td></tr>`;
+                atualizarMetricasDinamicas([], 0);
+                return;
+            }
+
+            filtrados.forEach(c => {
+                const emAtraso = verificarAtraso(c.vencimento, c.status);
+                let historicoHtml = '<div class="historico-mini">';
+                nomesMeses.forEach((m, idx) => {
+                    const pago = c.mesesPagos && c.mesesPagos.includes(idx);
+                    historicoHtml += `<div class="mini-mes ${pago ? 'pago' : ''}" title="${m}: ${pago ? 'Pago' : 'Pendente'}">${m[0]}</div>`;
+                });
+                historicoHtml += '</div>';
+
+                let statusBadge = `<span class="badge ${c.status}">${c.status}</span>`;
+                if (emAtraso) {
+                    statusBadge += `<br><span class="badge atrasado" style="margin-top: 4px;">⚠️ Atrasado</span>`;
+                }
+
+                // Exibição amigável de Credenciais de Acesso
+                let acessoHtml = `<span style="color: var(--text-muted);">Não informado</span>`;
+                if (c.painelLogin || c.painelSenha) {
+                    acessoHtml = `Login: <strong style="color: var(--accent-blue);">${c.painelLogin || '-'}</strong><br>Senha: <code>${c.painelSenha || '-'}</code>`;
+                }
+
+                // Exibição amigável de SIP
+                let sipHtml = `<span style="color: var(--text-muted);">Apenas Painel</span>`;
+                if (c.sipPlano || c.sipRamal || c.sipUsuario || c.canaisSip > 0) {
+                    sipHtml = `<span style="color: var(--accent-neon);">${c.sipPlano || 'SIP'}</span> (${c.canaisSip || 0} canais)<br><small style="color: var(--text-muted);">Ramal: ${c.sipRamal || '-'} | User: ${c.sipUsuario || '-'}</small>`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <strong style="font-size: 1rem;">${c.nome}</strong><br>
+                        <small style="color: var(--text-muted);">📞 ${c.contato || 'Sem contato'}</small>
+                    </td>
+                    <td>${acessoHtml}</td>
+                    <td>${sipHtml}</td>
+                    <td>
+                        <span style="color: var(--accent-success); font-weight: bold;">R$ ${c.valor.toFixed(2).replace('.', ',')}</span><br>
+                        <small style="color: var(--text-muted);">Venc: Dia ${c.vencimento}</small>
+                    </td>
+                    <td>${historicoHtml}</td>
+                    <td>${statusBadge}</td>
+                    <td>
+                        <div class="action-btns">
+                            <button class="btn-sm" onclick="editarCliente(${c.id})">Editar</button>
+                            <button class="btn-sm btn-danger" onclick="excluirCliente(${c.id})">Excluir</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            atualizarMetricasDinamicas(filtrados, clientes.length);
+        }
+
+        function atualizarMetricasDinamicas(filtrados, totalGeral) {
+            const ativosFiltrados = filtrados.filter(c => c.status === 'ativo');
+            const mrrFiltrado = ativosFiltrados.reduce((acc, c) => acc + c.valor, 0);
+            const totalCanais = ativosFiltrados.reduce((acc, c) => acc + (Number(c.canaisSip) || 0), 0);
+
+            document.getElementById('mrr-total').innerText = `R$ ${mrrFiltrado.toFixed(2).replace('.', ',')}`;
+            document.getElementById('total-ativos').innerText = ativosFiltrados.length;
+            document.getElementById('total-canais').innerText = totalCanais;
+            document.getElementById('total-clientes').innerText = totalGeral;
+
+            atualizarGraficoMRR(ativosFiltrados);
+        }
+
+        function atualizarGraficoMRR(ativos) {
+            const chartContainer = document.getElementById('chart-bars');
+            chartContainer.innerHTML = '';
+
+            const receitaPorMes = Array(12).fill(0);
+            ativos.forEach(c => {
+                if (c.mesesPagos) {
+                    c.mesesPagos.forEach(mesIdx => {
+                        receitaPorMes[mesIdx] += c.valor;
+                    });
+                }
+            });
+
+            const maxValor = Math.max(...receitaPorMes, 1);
+
+            nomesMeses.forEach((mes, idx) => {
+                const valor = receitaPorMes[idx];
+                const alturaPorcentagem = Math.max((valor / maxValor) * 100, 5);
+
+                chartContainer.innerHTML += `
+                    <div class="chart-bar-wrapper" title="${mes}: R$ ${valor.toFixed(2)}">
+                        <div style="font-size: 0.65rem; color: var(--text-muted); margin-bottom: 2px;">${valor > 0 ? 'R$' + Math.round(valor) : ''}</div>
+                        <div class="chart-bar" style="height: ${alturaPorcentagem}%;"></div>
+                        <div class="chart-label">${mes}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function editarCliente(id) {
+            const c = clientes.find(item => item.id === id);
+            if (!c) return;
+
+            document.getElementById('client-id').value = c.id;
+            document.getElementById('nome').value = c.nome;
+            document.getElementById('contato').value = c.contato;
+            document.getElementById('tipo-painel').value = c.tipoPainel;
+            document.getElementById('valor').value = c.valor;
+            document.getElementById('vencimento').value = c.vencimento;
+            document.getElementById('data-contrato').value = c.dataContrato;
+            document.getElementById('status').value = c.status;
+
+            // Credenciais do Painel
+            document.getElementById('painel-login').value = c.painelLogin || '';
+            document.getElementById('painel-senha').value = c.painelSenha || '';
+
+            // SIP
+            document.getElementById('sip-plano').value = c.sipPlano || '';
+            document.getElementById('sip-ramal').value = c.sipRamal || '';
+            document.getElementById('sip-usuario').value = c.sipUsuario || '';
+            document.getElementById('canais-sip').value = c.canaisSip || 0;
+
+            document.querySelectorAll('#meses-checkboxes input').forEach((chk, idx) => {
+                chk.checked = c.mesesPagos && c.mesesPagos.includes(idx);
+                toggleEstiloMes(chk);
+            });
+
+            document.getElementById('btn-cancelar').style.display = 'inline-block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function excluirCliente(id) {
+            if (confirm('Deseja realmente excluir este cliente do painel?')) {
+                clientes = clientes.filter(item => item.id !== id);
+                localStorage.setItem('painel_clientes_v4', JSON.stringify(clientes));
+                renderizarTabela();
+            }
+        }
+
+        function exportarCSV() {
+            if (clientes.length === 0) {
+                alert('Não há dados para exportar.');
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,Empresa;Contato;Login Painel;Senha Painel;Plano SIP;Ramal SIP;Usuario SIP;Qtd Canais;Painel;Valor Mensal;Vencimento;Status\n";
+            clientes.forEach(c => {
+                csvContent += `"${c.nome}";"${c.contato || ''}";"${c.painelLogin || ''}";"${c.painelSenha || ''}";"${c.sipPlano || ''}";"${c.sipRamal || ''}";"${c.sipUsuario || ''}";${c.canaisSip || 0};"${c.tipoPainel}";${c.valor};${c.vencimento};"${c.status}"\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "clientes_painel_sip.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        renderizarTabela();
+    </script>
+</body>
+</html>
